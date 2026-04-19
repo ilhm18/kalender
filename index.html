@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kalender Harian</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+      :root {
+        --bg-spot-a: #25305f;
+        --bg-spot-b: #4a2a43;
+        --bg-grad-a: #090e1f;
+        --bg-grad-b: #050812;
+        --card: rgba(15, 20, 37, 0.72);
+        --card-border: rgba(177, 200, 255, 0.18);
+        --text-main: #f4f7ff;
+        --text-soft: #9aa6c3;
+        --accent: #ffb27d;
+        --accent-strong: #e07c8f;
+        --shadow: 0 22px 44px rgba(3, 8, 25, 0.55);
+        --day-bg: rgba(255, 255, 255, 0.045);
+        --day-bg-hover: rgba(164, 194, 255, 0.13);
+        --day-border: rgba(170, 192, 248, 0.16);
+        --day-shadow: rgba(4, 8, 20, 0.42);
+        --today-bg: rgba(255, 179, 125, 0.2);
+        --today-border: #ffb27d;
+        --active-outline: rgba(255, 178, 125, 0.88);
+        --empty-border: rgba(170, 192, 248, 0.28);
+        --note-preview: #c6d0e8;
+        --note-box-bg: rgba(12, 17, 33, 0.92);
+        --input-bg: #101010;
+        --input-border: #2e2e2e;
+        --input-text: #f1f1f1;
+        --font-title: "Sora", "Trebuchet MS", "Segoe UI", sans-serif;
+        --font-body: "Space Grotesk", "Trebuchet MS", "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: var(--font-body);
+        background:
+          radial-gradient(
+            circle at 12% 12%,
+            var(--bg-spot-a) 0%,
+            transparent 37%
+          ),
+          radial-gradient(
+            circle at 85% 82%,
+            var(--bg-spot-b) 0%,
+            transparent 34%
+          ),
+          radial-gradient(
+            circle at 50% 110%,
+            rgba(82, 114, 204, 0.22) 0%,
+            transparent 36%
+          ),
+          linear-gradient(140deg, var(--bg-grad-a), var(--bg-grad-b));
+        color: var(--text-main);
+        margin: 0;
+        padding: 26px 18px 34px;
+        min-height: 100vh;
+        line-height: 1.35;
+      }
+      h1 {
+        font-family: var(--font-title);
+        font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+        letter-spacing: 0.06em;
+        text-align: center;
+        margin: 6px 0 20px;
+        font-weight: 800;
+        text-transform: uppercase;
+        text-shadow: 0 12px 28px rgba(8, 14, 39, 0.6);
+      }
+
+      .calendar-shell {
+        max-width: 950px;
+        margin: 0 auto;
+        background:
+          linear-gradient(
+            160deg,
+            rgba(205, 221, 255, 0.12),
+            rgba(255, 255, 255, 0.01)
+          ),
+          var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: 30px;
+        backdrop-filter: blur(18px);
+        box-shadow: var(--shadow);
+        padding: 18px;
+        animation: riseIn 0.7s ease both;
+      }
+
+      .calendar-controls {
+        margin: 6px auto 16px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 10px;
+      }
+      .month-year {
+        font-family: var(--font-title);
+        font-size: clamp(1.05rem, 1.9vw, 1.4rem);
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-align: center;
+        color: var(--text-main);
+      }
+      .nav-btn {
+        margin-top: 0;
+        min-width: 120px;
+        background: linear-gradient(
+          140deg,
+          var(--accent),
+          var(--accent-strong)
+        );
+        box-shadow: 0 12px 24px rgba(224, 124, 143, 0.26);
+        color: #211828;
+        font-family: var(--font-title);
+        font-weight: 700;
+        transition:
+          transform 0.18s ease,
+          filter 0.18s ease;
+      }
+      .nav-btn:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.04);
+      }
+      .weekday-row {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0 auto 8px;
+      }
+      .weekday {
+        font-family: var(--font-title);
+        text-align: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--text-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .calendar {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0 auto;
+      }
+      .day {
+        position: relative;
+        background: linear-gradient(
+          155deg,
+          var(--day-bg),
+          rgba(255, 255, 255, 0.02)
+        );
+        min-height: 90px;
+        padding: 8px 7px;
+        border-radius: 20px;
+        cursor: pointer;
+        text-align: left;
+        border: 1px solid var(--day-border);
+        box-shadow: 0 10px 20px var(--day-shadow);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease,
+          background 0.2s ease;
+        animation: dayIn 0.45s ease both;
+      }
+      .day:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px var(--day-shadow);
+        background: var(--day-bg-hover);
+      }
+      .day.empty {
+        background: transparent;
+        cursor: default;
+        box-shadow: none;
+        border: 1px dashed var(--empty-border);
+        animation: none;
+      }
+      .day.empty:hover {
+        transform: none;
+        box-shadow: none;
+        background: transparent;
+      }
+      .day.today {
+        border: 2px solid var(--today-border);
+        background: var(--today-bg);
+      }
+      .day.active {
+        outline: 2px solid var(--active-outline);
+        outline-offset: -2px;
+      }
+      .day.has-note::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 99px;
+        background: #ff9f43;
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        box-shadow: 0 0 0 5px rgba(255, 159, 67, 0.18);
+      }
+      .day.activity-gym.has-note::after {
+        background: #ff9f43;
+        box-shadow: 0 0 0 5px rgba(255, 159, 67, 0.18);
+      }
+      .day.activity-run.has-note::after {
+        background: #4dd88b;
+        box-shadow: 0 0 0 5px rgba(77, 216, 139, 0.18);
+      }
+      .day.activity-rest.has-note::after {
+        background: #ff5f72;
+        box-shadow: 0 0 0 5px rgba(255, 95, 114, 0.2);
+      }
+      .day.activity-gym.activity-run.has-note::after {
+        background: linear-gradient(135deg, #ff9f43, #4dd88b);
+        box-shadow: 0 0 0 5px rgba(136, 190, 120, 0.22);
+      }
+      .day-inner {
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .day-number {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.94rem;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 0 0 1px rgba(208, 223, 255, 0.12);
+      }
+      .day-note {
+        margin-top: 0;
+        color: var(--note-preview);
+        font-size: 0.65rem;
+        line-height: 1.2;
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: anywhere;
+      }
+      .note-box {
+        max-width: 600px;
+        margin: 20px auto 2px;
+        display: none;
+        flex-direction: column;
+        background: var(--note-box-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+      .note-box.show {
+        animation: fadeSlide 0.28s ease;
+      }
+      #selectedDate {
+        margin: 0 0 10px;
+        color: var(--text-main);
+      }
+      #selectedTypeInfo {
+        margin: -2px 0 10px;
+        color: var(--text-soft);
+        font-size: 0.82rem;
+        line-height: 1.4;
+      }
+      .activity-picker-title {
+        margin: 0 0 10px;
+        color: var(--text-soft);
+        font-size: 0.92rem;
+      }
+      .activity-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .gym-focus-panel {
+        display: none;
+        margin-top: 12px;
+      }
+      .gym-focus-panel.show,
+      .run-focus-panel.show,
+      .rest-focus-panel.show {
+        display: block;
+        animation: fadeSlide 0.24s ease;
+      }
+      .gym-focus-title,
+      .run-focus-title {
+        margin: 0 0 8px;
+        color: var(--text-soft);
+        font-size: 0.83rem;
+      }
+      .gym-focus-grid,
+      .run-focus-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .rest-focus-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .gym-focus-option,
+      .run-focus-option {
+        margin-top: 0;
+        border: 1px solid var(--day-border);
+        border-radius: 12px;
+        background: var(--day-bg);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 600;
+        min-height: 42px;
+        box-shadow: none;
+        transition:
+          transform 0.15s ease,
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+      .gym-focus-option:hover,
+      .run-focus-option:hover {
+        transform: translateY(-1px);
+        background: var(--day-bg-hover);
+      }
+      .gym-focus-option.active,
+      .run-focus-option.active {
+        border-color: var(--accent);
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 16%, transparent),
+          color-mix(in srgb, var(--accent-strong) 18%, transparent)
+        );
+      }
+      .rest-focus-option {
+        margin-top: 0;
+        border: 1px solid var(--day-border);
+        border-radius: 12px;
+        background: var(--day-bg);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 600;
+        min-height: 42px;
+        box-shadow: none;
+        transition:
+          transform 0.15s ease,
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+      .rest-focus-option:hover {
+        transform: translateY(-1px);
+        background: var(--day-bg-hover);
+      }
+      .rest-focus-option.active {
+        border-color: var(--accent);
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 16%, transparent),
+          color-mix(in srgb, var(--accent-strong) 18%, transparent)
+        );
+      }
+      .run-focus-panel {
+        display: none;
+        margin-top: 12px;
+      }
+      .rest-focus-panel {
+        display: none;
+        margin-top: 12px;
+      }
+      .run-custom-input-wrap {
+        display: none;
+        margin-top: 8px;
+      }
+      .run-custom-input-wrap.show {
+        display: block;
+        animation: fadeSlide 0.2s ease;
+      }
+      #runCustomInput {
+        width: 100%;
+        margin-top: 0;
+        border-radius: 12px;
+        border: 1px solid var(--day-border);
+        background: var(--day-bg);
+        color: var(--text-main);
+        padding: 10px 12px;
+        font-family: var(--font-body);
+        font-size: 0.84rem;
+      }
+      #runCustomInput::placeholder {
+        color: var(--text-soft);
+      }
+      .activity-option {
+        margin-top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 58px;
+        border-radius: 14px;
+        border: 1px solid var(--day-border);
+        background: var(--day-bg);
+        color: var(--text-main);
+        box-shadow: none;
+        transition:
+          transform 0.15s ease,
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+      .activity-option:hover {
+        transform: translateY(-2px);
+        background: var(--day-bg-hover);
+      }
+      .activity-option.active {
+        border-color: var(--accent);
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 22%, transparent),
+          color-mix(in srgb, var(--accent-strong) 22%, transparent)
+        );
+      }
+      .activity-logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.11);
+      }
+      .activity-logo svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+      .activity-name {
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+      .action-row {
+        display: flex;
+        gap: 10px;
+      }
+      .action-row button {
+        flex: 1;
+      }
+      .readonly-action-row {
+        display: none;
+        margin-top: 10px;
+      }
+      .readonly-action-row button {
+        width: 100%;
+        margin-top: 0;
+      }
+      button {
+        margin-top: 10px;
+        padding: 11px;
+        border: none;
+        border-radius: 14px;
+        background: linear-gradient(
+          140deg,
+          var(--accent),
+          var(--accent-strong)
+        );
+        color: #211828;
+        cursor: pointer;
+        font-family: var(--font-title);
+        font-weight: 700;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+
+      .ghost-btn {
+        background: transparent;
+        border: 1px solid var(--day-border);
+        color: var(--text-main);
+      }
+      .ghost-btn:hover {
+        background: var(--day-bg-hover);
+      }
+
+      .day.activity-gym {
+        border-color: rgba(99, 179, 237, 0.55);
+      }
+      .day.activity-run {
+        border-color: rgba(90, 216, 160, 0.55);
+      }
+      .day.activity-rest {
+        border-color: rgba(198, 154, 255, 0.55);
+      }
+
+      .copyright {
+        margin: 16px 0 4px;
+        text-align: center;
+        color: var(--text-soft);
+        font-size: 0.82rem;
+        letter-spacing: 0.02em;
+      }
+      .copyright a {
+        color: var(--accent);
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .copyright a:hover {
+        text-decoration: underline;
+      }
+
+      @keyframes riseIn {
+        from {
+          opacity: 0;
+          transform: translateY(16px) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes dayIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fadeSlide {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 760px) {
+        .calendar-shell {
+          padding: 14px;
+        }
+        .calendar-controls {
+          grid-template-columns: 1fr 1fr;
+          grid-template-areas:
+            "month month"
+            "prev next";
+          gap: 8px;
+        }
+        .month-year {
+          grid-area: month;
+          margin-bottom: 0;
+        }
+        #prevMonth {
+          grid-area: prev;
+        }
+        #nextMonth {
+          grid-area: next;
+        }
+        .nav-btn {
+          min-width: 0;
+          width: 100%;
+        }
+        .calendar,
+        .weekday-row {
+          gap: 7px;
+        }
+        .day {
+          min-height: 92px;
+          padding: 7px 6px;
+          border-radius: 16px;
+        }
+        .day-number {
+          width: 24px;
+          height: 24px;
+          font-size: 0.86rem;
+        }
+        .day-note {
+          font-size: 0.63rem;
+        }
+        .activity-grid {
+          grid-template-columns: 1fr;
+        }
+        .action-row {
+          flex-direction: column;
+        }
+        .gym-focus-grid {
+          grid-template-columns: 1fr;
+        }
+        .run-focus-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kalender Harian</h1>
+
+    <div class="calendar-shell">
+      <div class="calendar-controls">
+        <button class="nav-btn" id="prevMonth">Bulan Sebelumnya</button>
+        <div class="month-year" id="monthYear"></div>
+        <button class="nav-btn" id="nextMonth">Bulan Berikutnya</button>
+      </div>
+
+      <div class="weekday-row" id="weekdayRow"></div>
+
+      <div class="calendar" id="calendar"></div>
+
+      <div class="note-box" id="noteBox">
+        <h3 id="selectedDate"></h3>
+        <p id="selectedTypeInfo">Aktivitas: -<br />Jenis: -</p>
+        <p class="activity-picker-title">Pilih aktivitas untuk tanggal ini:</p>
+
+        <div class="activity-grid" id="activityGrid">
+          <button class="activity-option" data-activity="gym" type="button">
+            <span class="activity-logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M2 9h2v6H2zm3-2h2v10H5zm3 3h8v4H8zm9-3h2v10h-2zm3 2h2v6h-2z"
+                />
+              </svg>
+            </span>
+            <span class="activity-name">Gym</span>
+          </button>
+
+          <button class="activity-option" data-activity="run" type="button">
+            <span class="activity-logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12.8 4.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zm-1.6 2.1-2.3 2.8a1 1 0 0 0 .1 1.4l2.2 1.9-1.7 3.8a1 1 0 1 0 1.8.8l1.8-4.1a1 1 0 0 0-.28-1.16L11.1 9.9l1.3-1.5 1.9 1.4c.3.22.67.34 1.05.34H18a1 1 0 1 0 0-2h-2.4l-2.1-1.5a2.3 2.3 0 0 0-2.3-.3zm2.7 7.4-1.1 2.5 3.8 2.6a1 1 0 1 0 1.1-1.7l-3.8-2.4zm-4.5 2.1-2.7 4.1a1 1 0 1 0 1.7 1.1l2.7-4.1a1 1 0 1 0-1.7-1.1z"
+                />
+              </svg>
+            </span>
+            <span class="activity-name">Run</span>
+          </button>
+
+          <button class="activity-option" data-activity="rest" type="button">
+            <span class="activity-logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M15 3a8 8 0 1 0 6 13 7 7 0 0 1-6-13z" />
+              </svg>
+            </span>
+            <span class="activity-name">Rest</span>
+          </button>
+        </div>
+
+        <div class="gym-focus-panel" id="gymFocusPanel">
+          <p class="gym-focus-title">Pilih jenis Gym:</p>
+          <div class="gym-focus-grid">
+            <button class="gym-focus-option" data-focus="chest" type="button">
+              Chest
+            </button>
+            <button
+              class="gym-focus-option"
+              data-focus="shoulder"
+              type="button"
+            >
+              Shoulder
+            </button>
+            <button class="gym-focus-option" data-focus="back" type="button">
+              Back
+            </button>
+            <button class="gym-focus-option" data-focus="leg" type="button">
+              Leg
+            </button>
+            <button class="gym-focus-option" data-focus="upper" type="button">
+              Upper
+            </button>
+            <button class="gym-focus-option" data-focus="lower" type="button">
+              Lower
+            </button>
+          </div>
+        </div>
+
+        <div class="run-focus-panel" id="runFocusPanel">
+          <p class="run-focus-title">Pilih jenis Run:</p>
+          <div class="run-focus-grid">
+            <button class="run-focus-option" data-run="kardio" type="button">
+              Kardio
+            </button>
+            <button class="run-focus-option" data-run="5km" type="button">
+              5km
+            </button>
+            <button class="run-focus-option" data-run="10km" type="button">
+              10km
+            </button>
+            <button class="run-focus-option" data-run="lainnya" type="button">
+              Lainnya
+            </button>
+          </div>
+          <div class="run-custom-input-wrap" id="runCustomInputWrap">
+            <input
+              id="runCustomInput"
+              type="text"
+              placeholder="Tulis jarak tempuhnya disini brok"
+              maxlength="32"
+            />
+          </div>
+        </div>
+
+        <div class="rest-focus-panel" id="restFocusPanel">
+          <p class="run-focus-title">Pilih jenis Rest:</p>
+          <div class="rest-focus-grid">
+            <button
+              class="rest-focus-option"
+              data-rest="males-ah"
+              type="button"
+            >
+              Males ah
+            </button>
+            <button class="rest-focus-option" data-rest="cape" type="button">
+              Cape
+            </button>
+            <button
+              class="rest-focus-option"
+              data-rest="mending-turu"
+              type="button"
+            >
+              Mending turu
+            </button>
+            <button class="rest-focus-option" data-rest="sibuk" type="button">
+              Sibuk
+            </button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="saveActivityBtn" type="button">Simpan Pilihan</button>
+        </div>
+
+        <div class="readonly-action-row" id="readonlyActionRow">
+          <button id="resetSavedActivityBtn" class="ghost-btn" type="button">
+            Reset Aktivitas
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p class="copyright">
+      Created by
+      <a
+        href="https://instagram.com/ilhamm.18"
+        target="_blank"
+        rel="noopener noreferrer"
+        >ilhm</a
+      >
+    </p>
+
+    <script>
+      const calendar = document.getElementById("calendar");
+      const noteBox = document.getElementById("noteBox");
+      const selectedDateText = document.getElementById("selectedDate");
+      const selectedTypeInfo = document.getElementById("selectedTypeInfo");
+      const activityPickerTitle = document.querySelector(
+        ".activity-picker-title",
+      );
+      const activityGrid = document.getElementById("activityGrid");
+      const monthYear = document.getElementById("monthYear");
+      const weekdayRow = document.getElementById("weekdayRow");
+      const prevMonthBtn = document.getElementById("prevMonth");
+      const nextMonthBtn = document.getElementById("nextMonth");
+      const activityButtons = document.querySelectorAll(".activity-option");
+      const gymFocusPanel = document.getElementById("gymFocusPanel");
+      const gymFocusButtons = document.querySelectorAll(".gym-focus-option");
+      const runFocusPanel = document.getElementById("runFocusPanel");
+      const runFocusButtons = document.querySelectorAll(".run-focus-option");
+      const runCustomInputWrap = document.getElementById("runCustomInputWrap");
+      const runCustomInput = document.getElementById("runCustomInput");
+      const restFocusPanel = document.getElementById("restFocusPanel");
+      const restFocusButtons = document.querySelectorAll(".rest-focus-option");
+      const actionRow = document.querySelector(".action-row");
+      const readonlyActionRow = document.getElementById("readonlyActionRow");
+      const saveActivityBtn = document.getElementById("saveActivityBtn");
+      const resetSavedActivityBtn = document.getElementById(
+        "resetSavedActivityBtn",
+      );
+
+      const monthNames = [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+      ];
+      const dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+      let currentDate = new Date();
+
+      let selectedDate = "";
+      let selectedDateKey = "";
+      let selectedCell = null;
+      let selectedActivities = [];
+      let selectedGymFocus = "";
+      let selectedRunFocus = "";
+      let selectedRunCustom = "";
+      let selectedRestFocus = "";
+
+      const activityMeta = {
+        gym: { label: "Gym", badge: "GYM", className: "gym" },
+        run: { label: "Run", badge: "RUN", className: "run" },
+        rest: { label: "Rest", badge: "REST", className: "rest" },
+      };
+      const gymFocusMeta = {
+        chest: { label: "Chest", badge: "CHST" },
+        shoulder: { label: "Shoulder", badge: "SHLD" },
+        back: { label: "Back", badge: "BACK" },
+        leg: { label: "Leg", badge: "LEGS" },
+        upper: { label: "Upper", badge: "UPPR" },
+        lower: { label: "Lower", badge: "LOWR" },
+      };
+      const runFocusMeta = {
+        kardio: { label: "Kardio", badge: "KARD" },
+        "5km": { label: "5km", badge: "5KM" },
+        "10km": { label: "10km", badge: "10KM" },
+        "15km": { label: "15km", badge: "15KM" },
+        "20km": { label: "20km", badge: "20KM" },
+        lainnya: { label: "Lainnya", badge: "LAIN" },
+      };
+      const restFocusMeta = {
+        "males-ah": { label: "Males ah", badge: "MLS" },
+        cape: { label: "Cape", badge: "CAPE" },
+        "mending-turu": { label: "Mending turu", badge: "TURU" },
+        sibuk: { label: "Sibuk", badge: "SIBK" },
+      };
+
+      function getDayData(dayKey) {
+        const raw = localStorage.getItem(dayKey);
+        if (!raw) {
+          return {
+            activities: [],
+            gymFocus: "",
+            runFocus: "",
+            runCustom: "",
+            restFocus: "",
+          };
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.activities)) {
+            return {
+              activities: parsed.activities.filter((item) =>
+                Object.prototype.hasOwnProperty.call(activityMeta, item),
+              ),
+              gymFocus:
+                typeof parsed.gymFocus === "string" ? parsed.gymFocus : "",
+              runFocus: (() => {
+                if (typeof parsed.runFocus !== "string") {
+                  return "";
+                }
+                if (
+                  Object.prototype.hasOwnProperty.call(
+                    runFocusMeta,
+                    parsed.runFocus,
+                  )
+                ) {
+                  return parsed.runFocus;
+                }
+                return parsed.runFocus ? "lainnya" : "";
+              })(),
+              runCustom: (() => {
+                if (typeof parsed.runCustom === "string") {
+                  return parsed.runCustom;
+                }
+                if (
+                  typeof parsed.runFocus === "string" &&
+                  parsed.runFocus &&
+                  !Object.prototype.hasOwnProperty.call(
+                    runFocusMeta,
+                    parsed.runFocus,
+                  )
+                ) {
+                  return parsed.runFocus;
+                }
+                return "";
+              })(),
+              restFocus:
+                typeof parsed.restFocus === "string" &&
+                Object.prototype.hasOwnProperty.call(
+                  restFocusMeta,
+                  parsed.restFocus,
+                )
+                  ? parsed.restFocus
+                  : "",
+            };
+          }
+
+          if (parsed && typeof parsed.activity === "string") {
+            return {
+              activities: [parsed.activity].filter((item) =>
+                Object.prototype.hasOwnProperty.call(activityMeta, item),
+              ),
+              gymFocus:
+                typeof parsed.gymFocus === "string" ? parsed.gymFocus : "",
+              runFocus: (() => {
+                if (typeof parsed.runFocus !== "string") {
+                  return "";
+                }
+                if (
+                  Object.prototype.hasOwnProperty.call(
+                    runFocusMeta,
+                    parsed.runFocus,
+                  )
+                ) {
+                  return parsed.runFocus;
+                }
+                return parsed.runFocus ? "lainnya" : "";
+              })(),
+              runCustom: (() => {
+                if (typeof parsed.runCustom === "string") {
+                  return parsed.runCustom;
+                }
+                if (
+                  typeof parsed.runFocus === "string" &&
+                  parsed.runFocus &&
+                  !Object.prototype.hasOwnProperty.call(
+                    runFocusMeta,
+                    parsed.runFocus,
+                  )
+                ) {
+                  return parsed.runFocus;
+                }
+                return "";
+              })(),
+              restFocus:
+                typeof parsed.restFocus === "string" &&
+                Object.prototype.hasOwnProperty.call(
+                  restFocusMeta,
+                  parsed.restFocus,
+                )
+                  ? parsed.restFocus
+                  : "",
+            };
+          }
+        } catch (error) {
+          if (raw === "gym" || raw === "run" || raw === "rest") {
+            return {
+              activities: [raw],
+              gymFocus: "",
+              runFocus: "",
+              runCustom: "",
+              restFocus: "",
+            };
+          }
+        }
+
+        return {
+          activities: [],
+          gymFocus: "",
+          runFocus: "",
+          runCustom: "",
+          restFocus: "",
+        };
+      }
+
+      function selectGymFocus(focus) {
+        selectedGymFocus = focus;
+        gymFocusButtons.forEach((button) => {
+          button.classList.toggle("active", button.dataset.focus === focus);
+        });
+      }
+
+      function updateRunCustomVisibility() {
+        const showCustomInput = selectedRunFocus === "lainnya";
+        runCustomInputWrap.classList.toggle("show", showCustomInput);
+        if (!showCustomInput) {
+          runCustomInput.value = "";
+          selectedRunCustom = "";
+        }
+      }
+
+      function selectRestFocus(focus) {
+        selectedRestFocus = focus;
+        restFocusButtons.forEach((button) => {
+          button.classList.toggle("active", button.dataset.rest === focus);
+        });
+      }
+
+      function selectRunFocus(focus, customText = "") {
+        selectedRunFocus = focus;
+        if (focus === "lainnya") {
+          selectedRunCustom = customText || selectedRunCustom || "";
+          runCustomInput.value = selectedRunCustom;
+        }
+        runFocusButtons.forEach((button) => {
+          button.classList.toggle("active", button.dataset.run === focus);
+        });
+        updateRunCustomVisibility();
+      }
+
+      function updateDetailPanelVisibility() {
+        const showGym = selectedActivities.includes("gym");
+        const showRun = selectedActivities.includes("run");
+        const showRest = selectedActivities.includes("rest");
+        gymFocusPanel.classList.toggle("show", showGym);
+        runFocusPanel.classList.toggle("show", showRun);
+        restFocusPanel.classList.toggle("show", showRest);
+      }
+
+      function setEditorVisibility(isVisible) {
+        activityPickerTitle.style.display = isVisible ? "block" : "none";
+        activityGrid.style.display = isVisible ? "grid" : "none";
+        gymFocusPanel.style.display = isVisible ? "" : "none";
+        runFocusPanel.style.display = isVisible ? "" : "none";
+        restFocusPanel.style.display = isVisible ? "" : "none";
+        actionRow.style.display = isVisible ? "flex" : "none";
+        readonlyActionRow.style.display = isVisible ? "none" : "block";
+
+        if (isVisible) {
+          updateDetailPanelVisibility();
+        }
+      }
+
+      function setSelectedActivities(activities) {
+        selectedActivities = activities;
+        activityButtons.forEach((button) => {
+          button.classList.toggle(
+            "active",
+            selectedActivities.includes(button.dataset.activity),
+          );
+        });
+
+        if (!selectedActivities.includes("gym")) {
+          selectGymFocus("");
+        }
+        if (!selectedActivities.includes("run")) {
+          selectRunFocus("");
+        }
+        if (!selectedActivities.includes("rest")) {
+          selectRestFocus("");
+        }
+        updateDetailPanelVisibility();
+      }
+
+      function getTypeInfoText(dayData) {
+        const activities = dayData.activities
+          .filter((activityKey) => activityMeta[activityKey])
+          .map((activityKey) => activityMeta[activityKey].label);
+
+        const detailTypes = [];
+
+        if (dayData.activities.includes("gym")) {
+          const gymType =
+            dayData.gymFocus && gymFocusMeta[dayData.gymFocus]
+              ? gymFocusMeta[dayData.gymFocus].label
+              : "-";
+          detailTypes.push(`Jenis Gym: ${gymType}`);
+        }
+
+        if (dayData.activities.includes("run")) {
+          let runType = "-";
+          if (dayData.runFocus === "lainnya") {
+            runType =
+              typeof dayData.runCustom === "string" && dayData.runCustom.trim()
+                ? `${dayData.runCustom.trim()}Km`
+                : "-";
+          } else if (dayData.runFocus && runFocusMeta[dayData.runFocus]) {
+            runType = runFocusMeta[dayData.runFocus].label;
+          }
+          detailTypes.push(`Jenis Run: ${runType}`);
+        }
+
+        if (dayData.activities.includes("rest")) {
+          const restType =
+            dayData.restFocus && restFocusMeta[dayData.restFocus]
+              ? restFocusMeta[dayData.restFocus].label
+              : "-";
+          detailTypes.push(`Alesan Rest: ${restType}`);
+        }
+
+        const activityText =
+          activities.length > 0 ? activities.join(" + ") : "-";
+        const detailText =
+          detailTypes.length > 0 ? detailTypes.join(" | ") : "Jenis: -";
+
+        return `Aktivitas: ${activityText}<br />${detailText}`;
+      }
+
+      function toggleActivity(activity) {
+        if (selectedActivities.includes(activity)) {
+          setSelectedActivities(
+            selectedActivities.filter((item) => item !== activity),
+          );
+          return;
+        }
+
+        setSelectedActivities([...selectedActivities, activity]);
+      }
+
+      function renderWeekdays() {
+        weekdayRow.innerHTML = "";
+        dayNames.forEach((name) => {
+          const dayLabel = document.createElement("div");
+          dayLabel.className = "weekday";
+          dayLabel.innerText = name;
+          weekdayRow.appendChild(dayLabel);
+        });
+      }
+
+      function generateCalendar() {
+        calendar.innerHTML = "";
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+
+        monthYear.innerText = monthNames[month] + " " + year;
+
+        const firstDayIndex = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const today = new Date();
+
+        for (let i = 0; i < firstDayIndex; i++) {
+          const empty = document.createElement("div");
+          empty.className = "day empty";
+          calendar.appendChild(empty);
+        }
+
+        for (let i = 1; i <= daysInMonth; i++) {
+          const day = document.createElement("div");
+          day.className = "day";
+          day.style.animationDelay = `${i * 14}ms`;
+
+          const dayKey = getDateKey(i, month, year);
+          const dayData = getDayData(dayKey);
+
+          const dayInner = document.createElement("div");
+          dayInner.className = "day-inner";
+
+          const dayNumber = document.createElement("div");
+          dayNumber.className = "day-number";
+          dayNumber.innerText = i;
+          dayInner.appendChild(dayNumber);
+
+          if (dayData.activities.length > 0) {
+            day.classList.add("has-note");
+
+            dayData.activities.forEach((activityKey) => {
+              if (activityMeta[activityKey]) {
+                day.classList.add(
+                  `activity-${activityMeta[activityKey].className}`,
+                );
+              }
+            });
+
+            const notePreview = document.createElement("div");
+            notePreview.className = "day-note";
+            notePreview.innerText = dayData.activities
+              .map((activityKey) => activityMeta[activityKey].label)
+              .join(" + ");
+
+            dayInner.appendChild(notePreview);
+          }
+
+          day.appendChild(dayInner);
+
+          if (
+            i === today.getDate() &&
+            month === today.getMonth() &&
+            year === today.getFullYear()
+          ) {
+            day.classList.add("today");
+          }
+
+          day.onclick = () => openNote(i, month, year, day);
+          calendar.appendChild(day);
+        }
+      }
+
+      function getDateKey(day, month, year) {
+        const monthText = String(month + 1).padStart(2, "0");
+        const dayText = String(day).padStart(2, "0");
+        return year + "-" + monthText + "-" + dayText;
+      }
+
+      function openNote(day, month, year, element) {
+        if (selectedCell) {
+          selectedCell.classList.remove("active");
+        }
+        selectedCell = element;
+        selectedCell.classList.add("active");
+
+        selectedDate = day + " " + monthNames[month] + " " + year;
+        selectedDateKey = getDateKey(day, month, year);
+        selectedDateText.innerText = selectedDate;
+        noteBox.style.display = "flex";
+        noteBox.classList.remove("show");
+        void noteBox.offsetWidth;
+        noteBox.classList.add("show");
+        setEditorVisibility(true);
+
+        const dayData = getDayData(selectedDateKey);
+        setSelectedActivities(dayData.activities || []);
+        selectGymFocus(dayData.gymFocus || "");
+        selectRunFocus(dayData.runFocus || "", dayData.runCustom || "");
+        selectRestFocus(dayData.restFocus || "");
+        selectedTypeInfo.innerHTML = getTypeInfoText(dayData);
+        setEditorVisibility(dayData.activities.length === 0);
+      }
+
+      function saveActivity() {
+        if (!selectedDateKey) {
+          alert("Pilih tanggal terlebih dahulu.");
+          return;
+        }
+
+        if (selectedActivities.length === 0) {
+          alert("Pilih aktivitas terlebih dahulu.");
+          return;
+        }
+
+        if (selectedActivities.includes("gym") && !selectedGymFocus) {
+          alert("Pilih jenis Gym terlebih dahulu.");
+          return;
+        }
+
+        if (selectedActivities.includes("run") && !selectedRunFocus) {
+          alert("Pilih jenis Run terlebih dahulu.");
+          return;
+        }
+
+        if (selectedActivities.includes("rest") && !selectedRestFocus) {
+          alert("Pilih jenis Rest terlebih dahulu.");
+          return;
+        }
+
+        if (
+          selectedActivities.includes("run") &&
+          selectedRunFocus === "lainnya" &&
+          !selectedRunCustom.trim()
+        ) {
+          alert("Isi jenis Run lainnya terlebih dahulu.");
+          return;
+        }
+
+        localStorage.setItem(
+          selectedDateKey,
+          JSON.stringify({
+            activities: selectedActivities,
+            gymFocus: selectedActivities.includes("gym")
+              ? selectedGymFocus
+              : "",
+            runFocus: selectedActivities.includes("run")
+              ? selectedRunFocus
+              : "",
+            runCustom:
+              selectedActivities.includes("run") &&
+              selectedRunFocus === "lainnya"
+                ? selectedRunCustom.trim()
+                : "",
+            restFocus: selectedActivities.includes("rest")
+              ? selectedRestFocus
+              : "",
+          }),
+        );
+
+        generateCalendar();
+        noteBox.classList.remove("show");
+        void noteBox.offsetWidth;
+        noteBox.classList.add("show");
+        setEditorVisibility(false);
+        selectedTypeInfo.innerHTML = getTypeInfoText({
+          activities: selectedActivities,
+          gymFocus: selectedGymFocus,
+          runFocus: selectedRunFocus,
+          runCustom: selectedRunCustom,
+          restFocus: selectedRestFocus,
+        });
+        alert("Aktivitas disimpan!");
+      }
+
+      function clearActivity() {
+        if (!selectedDateKey) {
+          alert("Pilih tanggal terlebih dahulu.");
+          return;
+        }
+
+        localStorage.removeItem(selectedDateKey);
+        setSelectedActivities([]);
+        selectGymFocus("");
+        selectRunFocus("");
+        selectRestFocus("");
+        selectedTypeInfo.innerHTML = "Aktivitas: -<br />Jenis: -";
+        setEditorVisibility(true);
+        generateCalendar();
+        alert("Aktivitas dihapus.");
+      }
+
+      prevMonthBtn.onclick = () => {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+        generateCalendar();
+      };
+
+      nextMonthBtn.onclick = () => {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+        generateCalendar();
+      };
+
+      activityButtons.forEach((button) => {
+        button.onclick = () => toggleActivity(button.dataset.activity);
+      });
+
+      gymFocusButtons.forEach((button) => {
+        button.onclick = () => selectGymFocus(button.dataset.focus);
+      });
+
+      runFocusButtons.forEach((button) => {
+        button.onclick = () => selectRunFocus(button.dataset.run);
+      });
+
+      restFocusButtons.forEach((button) => {
+        button.onclick = () => selectRestFocus(button.dataset.rest);
+      });
+
+      runCustomInput.oninput = () => {
+        selectedRunCustom = runCustomInput.value;
+      };
+
+      saveActivityBtn.onclick = saveActivity;
+      resetSavedActivityBtn.onclick = clearActivity;
+
+      renderWeekdays();
+      generateCalendar();
+    </script>
+  </body>
+</html>
